@@ -4,7 +4,7 @@ Actualizado: 2026-11-29
 
 ## Integración FastAPI
 
-Después de `npm run check:all` e instalar `requirements.txt` en el entorno virtual, ejecuta `& .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_fastapi_app.py"`. Las pruebas arrancan TypeScript con almacenamiento temporal y verifican la demo pública, el acceso con una identidad OAuth simulada, el rechazo de cuentas ajenas y de escrituras de origen externo, la carga por lotes y el flujo simulación → SSE → informe. La prueba CLI se ejecuta con `node dist/src/cli.js --project ./examples/demo-project --dry-run`. Ambas usan el modo simulación de Gemini.
+Después de `npm run check:all` e instalar `requirements.txt` en el entorno virtual, ejecuta `& .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_fastapi_app.py"`. Las pruebas arrancan TypeScript con almacenamiento temporal y verifican la demo pública, la invitación sin GitHub, el acceso con una identidad OAuth simulada, el rechazo de cuentas ajenas y de escrituras de origen externo, la carga por lotes y el flujo simulación → SSE → informe. La prueba CLI se ejecuta con `node dist/src/cli.js --project ./examples/demo-project --dry-run`. Ambas usan el modo simulación de Gemini.
 
 ## 1. Diagnóstico real: por qué `Polihome-API` devolvió 0 hallazgos inicialmente
 

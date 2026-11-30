@@ -31,5 +31,5 @@ Actualizado: 2026-11-29
 ## 3. Limitaciones y notas de despliegue
 
 - **Proyectos muy grandes:** una corrida por defecto analiza un lote priorizado para controlar tokens y tiempos; para cobertura ampliada usar el selector de áreas o lotes sucesivos.
-- **Despliegue público:** el contenedor en Render sirve la demo por HTTPS. Para habilitar el panel privado, configura GitHub OAuth para una cuenta autorizada. El token del proceso interno se genera en FastAPI. La sesión se pierde cuando el servicio se reinicia.
+- **Despliegue público:** el contenedor en Render sirve la demo por HTTPS. El panel se habilita mediante GitHub OAuth para una cuenta autorizada o un enlace de invitación revocable para evaluación. El token del proceso interno se genera en FastAPI. La sesión se pierde cuando el servicio se reinicia.
 - **Archivos en Render Free:** las cargas y reportes guardados localmente en el servidor se pierden al suspender o reiniciar el servicio. La imagen utiliza el índice determinista. El binario opcional de Codebase Memory MCP y el almacenamiento persistente para sus índices requieren configuración adicional.

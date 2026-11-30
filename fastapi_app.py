@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 import secrets
 import subprocess
 import tempfile
@@ -14,7 +15,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from web_auth import has_access, read_oauth_settings, require_access, router as auth_router
+from web_auth import has_access, read_oauth_settings, read_public_origin, require_access, router as auth_router
 
 
 ROOT = Path(__file__).resolve().parent
@@ -24,6 +25,7 @@ WEB_DIST = ROOT / "web" / "dist"
 def demo_report():
     env = {**os.environ, "CBM_ENABLED": "false", "GEMINI_API_KEY": ""}
     env.pop("GITHUB_OAUTH_CLIENT_SECRET", None)
+    env.pop("CODEGUARD_REVIEW_TOKEN", None)
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "demo.json"
         subprocess.run(
@@ -36,7 +38,11 @@ def demo_report():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.oauth = read_oauth_settings()
+    app.state.public_origin = read_public_origin()
+    app.state.oauth = read_oauth_settings(app.state.public_origin)
+    app.state.review_token = os.environ.get("CODEGUARD_REVIEW_TOKEN", "")
+    if app.state.review_token and not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", app.state.review_token):
+        raise RuntimeError("CODEGUARD_REVIEW_TOKEN must be 32 to 128 URL-safe characters.")
     if not (WEB_DIST / "index.html").is_file():
         raise RuntimeError("Build React with npm run web:build before starting FastAPI.")
     engine = ROOT / "dist" / "src" / "server.js"
@@ -47,6 +53,7 @@ async def lifespan(app: FastAPI):
     token = secrets.token_urlsafe(32)
     env = {**os.environ, "HOST": "127.0.0.1", "PORT": str(port), "CODEGUARD_API_TOKEN": token}
     env.pop("GITHUB_OAUTH_CLIENT_SECRET", None)
+    env.pop("CODEGUARD_REVIEW_TOKEN", None)
     app.state.demo = await asyncio.to_thread(demo_report)
     process = subprocess.Popen(["node", str(engine)], cwd=ROOT, env=env)
     try:
@@ -92,6 +99,8 @@ def landing(request: Request, resultado: bool = False):
         access = '<a href="/app">Abrir panel privado</a><form action="/auth/logout" method="post"><button>Cerrar sesión</button></form>'
     elif request.app.state.oauth is not None:
         access = '<a href="/auth/github">Entrar con GitHub</a>'
+    elif request.app.state.review_token:
+        access = '<p>Abre el enlace de invitación que te compartieron.</p>'
 
     result = ''
     if resultado:
@@ -130,7 +139,7 @@ async def engine_api(request: Request):
         origin = request.headers.get("origin")
         if request.headers.get("sec-fetch-site") == "cross-site":
             raise HTTPException(403, "Cross-origin modification")
-        if origin is not None and origin != request.app.state.oauth.origin:
+        if origin is not None and origin != request.app.state.public_origin:
             raise HTTPException(403, "Cross-origin modification")
 
     client = request.app.state.engine

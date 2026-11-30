@@ -23,6 +23,7 @@ class FastAPIIntegrationTests(unittest.TestCase):
             "GITHUB_OAUTH_CLIENT_SECRET": "test-secret",
             "GITHUB_OAUTH_ALLOWED_ID": "123456",
             "CODEGUARD_PUBLIC_URL": "https://testserver",
+            "CODEGUARD_REVIEW_TOKEN": "test-invitation-token-for-codeguard-review",
             "CODEGUARD_ENGINE_PORT": str(port),
             "WORKSPACE_ROOT": str(ROOT / "examples"),
             "STAGED_ROOT": str(scratch / "staged"),
@@ -74,6 +75,21 @@ class FastAPIIntegrationTests(unittest.TestCase):
             self.assertEqual(invalid.status_code, 400)
             github.assert_not_awaited()
         self.assertEqual(self.authenticate(user_id=654321).status_code, 403)
+        self.assertEqual(self.client.get("/api/projects").status_code, 401)
+
+    def test_review_invitation_grants_panel_access_without_github(self):
+        self.assertEqual(self.client.get("/auth/review").status_code, 200)
+        headers = {"Authorization": "Bearer test-invitation-token-for-codeguard-review"}
+        self.assertEqual(self.client.post("/auth/review", headers=headers).status_code, 403)
+        self.assertEqual(self.client.post("/auth/review", headers={"Origin": "https://testserver"}).status_code, 403)
+        headers["Origin"] = "https://testserver"
+        with patch.object(app.state, "oauth", None):
+            redeemed = self.client.post("/auth/review", headers=headers)
+            self.assertEqual(redeemed.status_code, 204)
+            self.assertIn("Secure", redeemed.headers["set-cookie"])
+            self.assertEqual(self.client.get("/app").status_code, 200)
+            self.assertEqual(self.client.get("/api/projects").status_code, 200)
+        self.assertEqual(self.client.post("/auth/logout", headers=headers).status_code, 303)
         self.assertEqual(self.client.get("/api/projects").status_code, 401)
 
     def test_cross_origin_write_is_rejected(self):

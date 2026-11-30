@@ -52,6 +52,8 @@ Abre `http://127.0.0.1:8000` para usar la demo. FastAPI sirve el panel privado d
 
 Render comparte 750 horas gratuitas mensuales por espacio de trabajo. Suspende el servicio tras 15 minutos de inactividad y el siguiente acceso puede tardar alrededor de un minuto. Las carpetas cargadas y el historial de reportes se pierden al suspender, reiniciar o redesplegar. Descarga los PDF que quieras conservar. Las auditorías reales consumen la cuota de Gemini. [Plan gratuito de Render](https://render.com/docs/free) · [Servicios web de Render](https://render.com/docs/web-services)
 
+Para una evaluación, configura `CODEGUARD_REVIEW_TOKEN` con un valor aleatorio de 32 a 128 caracteres URL-safe y comparte `https://<servicio>.onrender.com/auth/review#<valor>` directamente con el evaluador. El enlace abre el panel y permite usar Gemini si configuraste `GEMINI_API_KEY`. El acceso comparte el historial de esa instancia. Retira o cambia la variable y redespliega para revocar la invitación.
+
 ## Auditoría real con Gemini (CLI)
 
 1. Copia `.env.example` a `.env` y define `GEMINI_API_KEY` (nunca la coloques en `web/`).
@@ -104,7 +106,7 @@ Codebase Memory MCP es opcional y aporta un grafo de arquitectura y funciones (`
 
 - **Solo lectura:** ningún código del proyecto analizado se ejecuta ni se instalan sus dependencias.
 - **Claves solo en backend:** `GEMINI_API_KEY` y `CODEGUARD_API_TOKEN` jamás deben incluirse en `web/` ni en repositorios Git.
-- **Acceso desde Internet:** la demo muestra un resultado de simulación generado una vez al arrancar con `examples/demo-project`. El panel y la API requieren una sesión de GitHub de la cuenta autorizada. La sesión dura hasta ocho horas y termina también al reiniciar el servicio. FastAPI genera el token interno de Node.js en cada arranque y lo envía únicamente por loopback. `/healthz` publica solo el estado del servicio.
+- **Acceso desde Internet:** la demo muestra un resultado de simulación generado una vez al arrancar con `examples/demo-project`. El panel y la API requieren una sesión creada por GitHub o por el enlace de invitación. La sesión dura hasta ocho horas y termina también al reiniciar el servicio. FastAPI genera el token interno de Node.js en cada arranque y lo envía únicamente por loopback. `/healthz` publica solo el estado del servicio.
 
 ## Documentación adicional
 
