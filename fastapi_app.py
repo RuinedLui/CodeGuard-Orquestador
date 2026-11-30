@@ -1,29 +1,42 @@
 import asyncio
+import json
 import os
 import secrets
 import subprocess
+import tempfile
 from contextlib import asynccontextmanager
+from html import escape
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import httpx
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import StreamingResponse
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+
+from web_auth import has_access, read_oauth_settings, require_access, router as auth_router
 
 
 ROOT = Path(__file__).resolve().parent
 WEB_DIST = ROOT / "web" / "dist"
-basic = HTTPBasic(realm="CodeGuard")
+
+
+def demo_report():
+    env = {**os.environ, "CBM_ENABLED": "false", "GEMINI_API_KEY": ""}
+    env.pop("GITHUB_OAUTH_CLIENT_SECRET", None)
+    with tempfile.TemporaryDirectory() as directory:
+        output = Path(directory) / "demo.json"
+        subprocess.run(
+            ["node", "dist/src/cli.js", "--project", "examples/demo-project", "--dry-run", "--out", str(output)],
+            cwd=ROOT, env=env, check=True, timeout=20,
+            stdout=subprocess.DEVNULL,
+        )
+        return json.loads(output.read_text(encoding="utf-8"))
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    password = os.environ.get("CODEGUARD_WEB_PASSWORD", "")
-    if len(password) < 24 or not password.isascii():
-        raise RuntimeError("Set CODEGUARD_WEB_PASSWORD to at least 24 ASCII characters.")
+    app.state.oauth = read_oauth_settings()
     if not (WEB_DIST / "index.html").is_file():
         raise RuntimeError("Build React with npm run web:build before starting FastAPI.")
     engine = ROOT / "dist" / "src" / "server.js"
@@ -33,7 +46,8 @@ async def lifespan(app: FastAPI):
     port = int(os.environ.get("CODEGUARD_ENGINE_PORT", "3001"))
     token = secrets.token_urlsafe(32)
     env = {**os.environ, "HOST": "127.0.0.1", "PORT": str(port), "CODEGUARD_API_TOKEN": token}
-    env.pop("CODEGUARD_WEB_PASSWORD", None)
+    env.pop("GITHUB_OAUTH_CLIENT_SECRET", None)
+    app.state.demo = await asyncio.to_thread(demo_report)
     process = subprocess.Popen(["node", str(engine)], cwd=ROOT, env=env)
     try:
         async with httpx.AsyncClient(
@@ -56,7 +70,6 @@ async def lifespan(app: FastAPI):
                 raise RuntimeError("The CodeGuard engine did not respond to its startup check.")
 
             app.state.engine = client
-            app.state.password = password.encode("ascii")
             yield
     finally:
         if process.poll() is None:
@@ -69,13 +82,35 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(auth_router)
 
 
-def require_access(request: Request, credentials: HTTPBasicCredentials = Depends(basic)):
-    username_ok = secrets.compare_digest(credentials.username.encode("ascii"), b"codeguard")
-    password_ok = secrets.compare_digest(credentials.password.encode("ascii"), request.app.state.password)
-    if not (username_ok and password_ok):
-        raise HTTPException(401, "Unauthorized", headers={"WWW-Authenticate": 'Basic realm="CodeGuard"'})
+@app.get("/", response_class=HTMLResponse)
+def landing(request: Request, resultado: bool = False):
+    access = '<p>El acceso privado está pendiente de configuración.</p>'
+    if has_access(request):
+        access = '<a href="/app">Abrir panel privado</a><form action="/auth/logout" method="post"><button>Cerrar sesión</button></form>'
+    elif request.app.state.oauth is not None:
+        access = '<a href="/auth/github">Entrar con GitHub</a>'
+
+    result = ''
+    if resultado:
+        report = request.app.state.demo
+        agents = ''.join(f'<li>{escape(agent["agent"])}</li>' for agent in report["agents"])
+        result = f'<h2>Resultado de la simulación</h2><p>{len(report["findings"])} hallazgos · 0 tokens</p><ul>{agents}</ul>'
+
+    return HTMLResponse(f'''<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeGuard AI</title>
+<style>
+html{{color-scheme:dark}}body{{font:1rem system-ui;background:#10141e;color:#edf2ff;margin:0}}
+main{{max-width:44rem;margin:4rem auto;padding:0 1.5rem}}section{{background:#1a2334;border:1px solid #36455e;border-radius:1rem;padding:1.5rem;margin:1rem 0}}
+h1{{font-size:clamp(2rem,8vw,4rem);margin:0 0 1.5rem}}h2{{margin-top:0}}p{{line-height:1.5}}a{{color:#a5e2ff}}a:focus-visible,button:focus-visible{{outline:3px solid #a5e2ff}}form{{margin-top:1rem}}li{{margin:.4rem 0}}
+</style><main><h1>CodeGuard AI</h1>
+<section><h2>Demo pública</h2><p>Prueba la simulación con el proyecto de ejemplo. La demo no llama a Gemini.</p>
+<a href="/?resultado=true">Probar simulación</a>{result}</section>
+<section><h2>Panel privado</h2><p>Carga proyectos, ejecuta auditorías y descarga los informes.</p>{access}</section>
+</main></html>''', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
 @app.get("/healthz")
@@ -95,13 +130,8 @@ async def engine_api(request: Request):
         origin = request.headers.get("origin")
         if request.headers.get("sec-fetch-site") == "cross-site":
             raise HTTPException(403, "Cross-origin modification")
-        if origin:
-            try:
-                source = urlsplit(origin)
-            except ValueError:
-                raise HTTPException(403, "Invalid origin") from None
-            if source.scheme not in {"http", "https"} or source.netloc != request.headers.get("host"):
-                raise HTTPException(403, "Cross-origin modification")
+        if origin is not None and origin != request.app.state.oauth.origin:
+            raise HTTPException(403, "Cross-origin modification")
 
     client = request.app.state.engine
     raw_path = request.scope["raw_path"]
@@ -145,6 +175,13 @@ async def engine_api(request: Request):
 web = StaticFiles(directory=WEB_DIST, html=True, check_dir=False)
 
 
+@app.get("/app")
+async def private_dashboard(request: Request):
+    if not has_access(request):
+        return RedirectResponse("/", status_code=303, headers={"Cache-Control": "no-store"})
+    return FileResponse(WEB_DIST / "index.html", headers={"Cache-Control": "no-store"})
+
+
 @app.api_route("/{path:path}", methods=["GET", "HEAD"], dependencies=[Depends(require_access)])
 async def dashboard(request: Request, path: str):
     return await web.get_response(web.get_path(request.scope), request.scope)
@@ -156,4 +193,5 @@ if __name__ == "__main__":
         host=os.environ.get("CODEGUARD_WEB_HOST", "127.0.0.1"),
         port=int(os.environ.get("PORT", "8000")),
         timeout_graceful_shutdown=10,
+        access_log=False,
     )

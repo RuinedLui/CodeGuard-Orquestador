@@ -26,10 +26,10 @@ Actualizado: 2026-11-29
 | Codebase Memory MCP (`v0.12.1`) | **Verificado en local** | Indexación, reutilización de índice y consulta de grafo probadas en `audit-demo` y `Polihome-API`. |
 | Ingesta web segura + GitHub público | **Verificado** | Carga por lotes, límites, TTL, bloqueo traversal/SSRF, sin ejecutar código externo. |
 | Dashboard React + SSE + PDF | **Verificado** | Reconexión SSE, selector de áreas/lotes, métricas consistentes y exportación PDF multipágina. |
-| FastAPI | **Integrado** | Sirve el dashboard y la API con autenticación HTTP Basic. Arranca el orquestador Node.js en loopback y retransmite SSE. |
+| FastAPI | **Integrado** | Sirve la demo pública, el panel privado con GitHub y la API autenticada. Arranca el orquestador Node.js en loopback y retransmite SSE. |
 
 ## 3. Limitaciones y notas de despliegue
 
 - **Proyectos muy grandes:** una corrida por defecto analiza un lote priorizado para controlar tokens y tiempos; para cobertura ampliada usar el selector de áreas o lotes sucesivos.
-- **Despliegue público:** usar el contenedor en Render con HTTPS y `CODEGUARD_WEB_PASSWORD`. El servicio utiliza una cuenta compartida `codeguard` y el token del proceso interno se genera en FastAPI.
+- **Despliegue público:** el contenedor en Render sirve la demo por HTTPS. Para habilitar el panel privado, configura GitHub OAuth para una cuenta autorizada. El token del proceso interno se genera en FastAPI. La sesión se pierde cuando el servicio se reinicia.
 - **Archivos en Render Free:** las cargas y reportes guardados localmente en el servidor se pierden al suspender o reiniciar el servicio. La imagen utiliza el índice determinista. El binario opcional de Codebase Memory MCP y el almacenamiento persistente para sus índices requieren configuración adicional.

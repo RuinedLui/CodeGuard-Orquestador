@@ -37,18 +37,18 @@ npm run build
 npm run web:build
 python -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:CODEGUARD_WEB_PASSWORD = 'elige-una-contrasena-larga-y-unica'
 & .\.venv\Scripts\python.exe fastapi_app.py
 ```
 
-Abre `http://127.0.0.1:8000` e inicia sesión como `codeguard` con la contraseña que elegiste (mínimo 24 caracteres ASCII). FastAPI sirve React y transmite las respuestas de la API, incluidos los eventos SSE, desde un proceso Node.js que escucha en `127.0.0.1:3001`. Configura `GEMINI_API_KEY` en el entorno o en `.env` para auditorías reales. La simulación funciona sin clave. El flujo de desarrollo con recarga de Vite sigue disponible con `npm start` y `npm run web:dev` en dos terminales.
+Abre `http://127.0.0.1:8000` para usar la demo. FastAPI sirve el panel privado de React y transmite las respuestas de la API, incluidos los eventos SSE, desde un proceso Node.js en `127.0.0.1:3001`. Puedes habilitar el acceso privado local con una app OAuth de GitHub y el callback `http://127.0.0.1:8000/auth/github/callback`. El flujo local con recarga de Vite utiliza `npm start` y `npm run web:dev` en dos terminales.
 
 ### Alojar gratis en Render
 
 1. Sube el código a un repositorio de GitHub, excluyendo `.env`, reportes y cualquier archivo con credenciales.
 2. En Render crea un **Web Service**, conecta el repositorio, elige **Docker** y selecciona la instancia **Free**. El `Dockerfile` compila React y TypeScript y arranca FastAPI en el `PORT` de Render.
-3. En **Environment**, configura `CODEGUARD_WEB_PASSWORD` y, si harás auditorías reales, `GEMINI_API_KEY`. En **Health Check Path**, usa `/healthz`.
-4. Abre la URL HTTPS `onrender.com` e inicia sesión como `codeguard`.
+3. En **Health Check Path**, usa `/healthz`. Despliega, abre la URL HTTPS `onrender.com` y prueba la demo pública.
+4. Para habilitar el panel privado, registra una [OAuth App en GitHub](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app) con la URL HTTPS del servicio como **Homepage URL** y esa misma URL seguida de `/auth/github/callback` como **Authorization callback URL**.
+5. En **Environment** de Render, guarda `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET` y `GITHUB_OAUTH_ALLOWED_ID` (el ID numérico de la cuenta autorizada). Para auditorías reales agrega `GEMINI_API_KEY`. Luego usa **Entrar con GitHub** desde la página principal.
 
 Render comparte 750 horas gratuitas mensuales por espacio de trabajo. Suspende el servicio tras 15 minutos de inactividad y el siguiente acceso puede tardar alrededor de un minuto. Las carpetas cargadas y el historial de reportes se pierden al suspender, reiniciar o redesplegar. Descarga los PDF que quieras conservar. Las auditorías reales consumen la cuota de Gemini. [Plan gratuito de Render](https://render.com/docs/free) · [Servicios web de Render](https://render.com/docs/web-services)
 
@@ -104,7 +104,7 @@ Codebase Memory MCP es opcional y aporta un grafo de arquitectura y funciones (`
 
 - **Solo lectura:** ningún código del proyecto analizado se ejecuta ni se instalan sus dependencias.
 - **Claves solo en backend:** `GEMINI_API_KEY` y `CODEGUARD_API_TOKEN` jamás deben incluirse en `web/` ni en repositorios Git.
-- **Acceso desde Internet:** Render termina HTTPS y FastAPI exige autenticación HTTP Basic para el dashboard y la API. FastAPI genera el token interno de Node.js en cada arranque y lo envía únicamente por loopback. `/healthz` publica solo el estado del servicio.
+- **Acceso desde Internet:** la demo muestra un resultado de simulación generado una vez al arrancar con `examples/demo-project`. El panel y la API requieren una sesión de GitHub de la cuenta autorizada. La sesión dura hasta ocho horas y termina también al reiniciar el servicio. FastAPI genera el token interno de Node.js en cada arranque y lo envía únicamente por loopback. `/healthz` publica solo el estado del servicio.
 
 ## Documentación adicional
 

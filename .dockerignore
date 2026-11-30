@@ -4,6 +4,7 @@
 !tsconfig.json
 !requirements.txt
 !fastapi_app.py
+!web_auth.py
 !src/
 !tests/
 !web/

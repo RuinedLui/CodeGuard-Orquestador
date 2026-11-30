@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 \
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY fastapi_app.py package.json ./
+COPY fastapi_app.py web_auth.py package.json ./
 COPY --from=build /app/dist/src/ ./dist/src/
 COPY --from=build /app/web/dist/ ./web/dist/
 COPY agents/ ./agents/
