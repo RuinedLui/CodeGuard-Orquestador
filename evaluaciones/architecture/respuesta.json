@@ -1,0 +1,41 @@
+{
+  "agent": "architecture",
+  "findings": [
+    {
+      "title": "Acceso directo a base de datos desde la capa de controladores",
+      "severity": "high",
+      "file": "test-example.ts",
+      "line": 37,
+      "description": "El método createAndAuditProject en ProjectController ejecuta una consulta SQL directamente mediante DirectDatabaseConnection.executeRawSql, violando la separación de capas entre transporte HTTP y acceso a datos.",
+      "recommendation": "Extraer la consulta hacia una capa de repositorio (ProjectRepository) y orquestar la operación desde un servicio (ProjectService) invocado por el controlador.",
+      "evidence": "const dbResult = await DirectDatabaseConnection.executeRawSql('INSERT INTO projects (name, repo_url, priority) VALUES ($1, $2, $3)', [name, repoUrl, priorityScore]);"
+    },
+    {
+      "title": "Método monolítico con múltiples responsabilidades (God Method)",
+      "severity": "high",
+      "file": "test-example.ts",
+      "line": 25,
+      "description": "El método createAndAuditProject concentra validación de entrada HTTP, cálculo de reglas de negocio (priorityScore), ejecución SQL y construcción de respuesta en un único bloque.",
+      "recommendation": "Dividir las responsabilidades en middlewares de validación, una clase ProjectService para la lógica de negocio y ProjectRepository para la persistencia.",
+      "evidence": "static async createAndAuditProject(req: Request, res: Response)"
+    },
+    {
+      "title": "Acoplamiento de detalles visuales del frontend en respuesta del backend",
+      "severity": "medium",
+      "file": "test-example.ts",
+      "line": 47,
+      "description": "El controlador del backend devuelve propiedades específicas de interfaz gráfica (toastColor y redirectFrontendRoute), acoplando la API a la implementación visual del cliente.",
+      "recommendation": "Limitar el payload JSON a datos de dominio y metadatos del recurso creado, delegando colores y rutas de navegación exclusivamente al frontend.",
+      "evidence": "toastColor: '#10B981', redirectFrontendRoute: '/dashboard/projects/new-modal'"
+    },
+    {
+      "title": "URL de servicio interno hardcodeada en el controlador",
+      "severity": "medium",
+      "file": "test-example.ts",
+      "line": 43,
+      "description": "La dirección del servicio analizador (http://localhost:5000/api/internal/analyze) está escrita de forma literal, impidiendo su configuración dinámica en entornos de producción.",
+      "recommendation": "Mover la URL a una variable de entorno (process.env.ANALYZER_SERVICE_URL) y encapsular la comunicación en un cliente HTTP dedicado.",
+      "evidence": "const analyzerEndpoint = 'http://localhost:5000/api/internal/analyze';"
+    }
+  ]
+}

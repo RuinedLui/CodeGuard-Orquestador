@@ -1,0 +1,52 @@
+{
+  "project": "CodeGuard AI",
+  "revision": "integracion-4-skills",
+  "agents": [
+    {
+      "agent": "architecture",
+      "skill": "agents/architecture/SKILL.md",
+      "source_archive": "CodeGuard-Arquitectura-Corregido.zip",
+      "sha256": "1837245563e282063e9d4e6046b0bea7539b105b0b2f7963a5bb7a6263157809",
+      "evaluation_files": [
+        "respuesta.json",
+        "test-example.ts"
+      ]
+    },
+    {
+      "agent": "security",
+      "skill": "agents/security/SKILL.md",
+      "source_archive": "CodeGuard-Seguridad.zip",
+      "sha256": "77b55fa81fa367eefeffc552a368c788a2acb894cfc5669a6950d077fe6c7254",
+      "evaluation_files": [
+        "investigacion.md",
+        "respuesta.json",
+        "test-example.ts"
+      ]
+    },
+    {
+      "agent": "quality",
+      "skill": "agents/quality/SKILL.md",
+      "source_archive": "CodeGuard-Calidad-Corregido.zip",
+      "sha256": "b471f487c32838469ddd2833931933cb4d664c1b10d40003be981c92862b21dd",
+      "evaluation_files": [
+        "investigacion.md",
+        "respuesta-v1.json",
+        "respuesta.json",
+        "test-example-sin-pistas.ts",
+        "test-example.ts"
+      ]
+    },
+    {
+      "agent": "testing",
+      "skill": "agents/testing/SKILL.md",
+      "source_archive": "CodeGuard-Testing-Corregido.zip",
+      "sha256": "416c0110738169cb48c81619d596343a290679d881d4e1778d97d976198f5b67",
+      "evaluation_files": [
+        "investigacion.md",
+        "respuesta.json",
+        "test-example-sin-pistas.ts",
+        "test-example.ts"
+      ]
+    }
+  ]
+}

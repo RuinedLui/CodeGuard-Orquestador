@@ -1,0 +1,6 @@
+{
+  "name": "sample-fullstack",
+  "private": true,
+  "scripts": { "test": "echo example" },
+  "dependencies": { "react": "^19.0.0" }
+}

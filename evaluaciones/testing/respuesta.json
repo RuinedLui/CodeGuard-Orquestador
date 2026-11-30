@@ -1,0 +1,41 @@
+{
+  "agent": "testing",
+  "findings": [
+    {
+      "title": "Prueba asíncrona no espera la promesa",
+      "severity": "high",
+      "file": "test-example.ts",
+      "line": 31,
+      "description": "La prueba inicia createProject y registra una aserción dentro de then, pero no retorna ni espera la promesa. El runner puede marcar la prueba como completada antes de ejecutar la aserción, por lo que un fallo podría no detectarse correctamente.",
+      "recommendation": "Convertir la función de prueba en async y utilizar await, o retornar explícitamente la promesa encadenada para que el runner espere su finalización.",
+      "evidence": "test('crea un proyecto correctamente', () => { createProject(...).then((project) => { expect(project.id).toBe(1); }); });"
+    },
+    {
+      "title": "Aserción demasiado genérica",
+      "severity": "medium",
+      "file": "test-example.ts",
+      "line": 40,
+      "description": "La prueba únicamente comprueba que el objeto project sea truthy. No verifica sus propiedades relevantes, por lo que podría pasar aunque el nombre, la URL o el identificador fueran incorrectos.",
+      "recommendation": "Comprobar explícitamente el identificador, el nombre y la URL esperados, o comparar el objeto con la estructura de respuesta definida por el contrato.",
+      "evidence": "expect(project).toBeTruthy();"
+    },
+    {
+      "title": "Falta cobertura de entradas inválidas y límites",
+      "severity": "medium",
+      "file": "test-example.ts",
+      "line": null,
+      "description": "La suite prueba únicamente la creación con un nombre y una URL válidos, aunque createProject contiene condiciones que rechazan nombres vacíos y URL que no comienzan con https://github.com/. Esas ramas no tienen casos de prueba visibles en el archivo analizado.",
+      "recommendation": "Agregar pruebas para nombre vacío o compuesto por espacios, URL con dominio incorrecto y otros valores límite definidos por los requisitos; verificar que cada caso rechace con el error esperado.",
+      "evidence": "if (!name.trim()) throw new Error('El nombre es obligatorio'); if (!repoUrl.startsWith('https://github.com/')) throw new Error('Repositorio inválido');"
+    },
+    {
+      "title": "Prueba de integración deja estado compartido sin limpiar",
+      "severity": "medium",
+      "file": "test-example.ts",
+      "line": 58,
+      "description": "La prueba inserta un registro en la colección global database y no restaura su estado al terminar. Esto puede provocar dependencia del orden de ejecución y fallos cuando se ejecuten otras pruebas sobre la misma colección. Es un riesgo de falta de aislamiento; la suite presentada no demuestra por si sola una falla entre pruebas.",
+      "recommendation": "Preparar y limpiar el estado con hooks como beforeEach/afterEach, o utilizar una base de datos aislada por prueba y eliminar los datos creados al finalizar.",
+      "evidence": "const database: Project[] = []; ... await insertProject({ id: 2, name: 'Proyecto de prueba', repoUrl: 'https://github.com/demo/test' }); expect(database.length).toBe(1);"
+    }
+  ]
+}

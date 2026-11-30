@@ -1,0 +1,41 @@
+{
+  "agent": "security",
+  "findings": [
+    {
+      "title": "Consulta SQL interpolada con correo proporcionado por el usuario",
+      "severity": "high",
+      "file": "test-example.ts",
+      "line": 10,
+      "description": "El parámetro de consulta email se inserta directamente dentro de una cadena SQL sin parámetros enlazados, por lo que una entrada manipulada podría alterar la consulta.",
+      "recommendation": "Usar consultas parametrizadas y comprobar el esquema de email antes de consultar.",
+      "evidence": "const sql = `SELECT * FROM users WHERE email = '${email}'`;"
+    },
+    {
+      "title": "Lectura de datos de usuario sin verificación de propietario",
+      "severity": "high",
+      "file": "test-example.ts",
+      "line": 17,
+      "description": "El flujo readUser devuelve el registro obtenido por un identificador de la solicitud sin comprobar que req.user tenga permiso para consultarlo; el ejemplo tampoco muestra middleware de autorización. La consulta también usa interpolación SQL y debe parametrizarse.",
+      "recommendation": "Comprobar autenticación y autorización sobre el recurso antes de devolver campos permitidos; usar consulta parametrizada.",
+      "evidence": "res.json(results[0]);"
+    },
+    {
+      "title": "Contraseña incluida en el registro de eventos",
+      "severity": "medium",
+      "file": "test-example.ts",
+      "line": 21,
+      "description": "La función logLogin pasa el valor de la contraseña a un logger, que podría quedar almacenada en registros o sistemas de observabilidad.",
+      "recommendation": "Eliminar el campo password y registrar solo metadatos no sensibles.",
+      "evidence": "logger.info({ event: 'login-attempt', password: req.body.password });"
+    },
+    {
+      "title": "Token de servicio incrustado en configuración",
+      "severity": "medium",
+      "file": "test-example.ts",
+      "line": 25,
+      "description": "La configuración contiene un valor de token codificado directamente. En este ejemplo es un marcador ficticio; en producción la misma práctica expondría credenciales si fueran reales.",
+      "recommendation": "Leer tokens reales de variables de entorno o un gestor de secretos; evitar incluirlos en el repositorio.",
+      "evidence": "serviceToken: '[REDACTED]' (valor de demostración, no es una credencial real)."
+    }
+  ]
+}

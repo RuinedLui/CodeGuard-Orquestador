@@ -1,0 +1,22 @@
+{
+  "name": "codeguard-orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "analyze": "node dist/src/cli.js",
+    "start": "node dist/src/server.js",
+    "test": "node --test dist/tests/*.test.js",
+    "check": "npm run build && npm run test",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build",
+    "web:test": "npm --prefix web run test",
+    "check:all": "npm run check && npm run web:test && npm run web:build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}

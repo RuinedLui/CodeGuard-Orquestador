@@ -1,0 +1,68 @@
+{
+  "agent": "quality",
+  "findings": [
+    {
+      "title": "Lógica duplicada en los cálculos de pedidos",
+      "severity": "medium",
+      "file": "agents/quality/test-example.ts",
+      "line": 17,
+      "description": "Las funciones calculateSubtotal y calculateOrderValue contienen exactamente el mismo bucle y operación de suma.",
+      "recommendation": "Extraer la lógica repetida a una función común que reciba los productos y calcule el total.",
+      "evidence": "calculateSubtotal: for (const product of products) { total += product.price * product.quantity; } / calculateOrderValue: for (const product of products) { total += product.price * product.quantity; }"
+    },
+    {
+      "title": "Excepción capturada y ocultada",
+      "severity": "high",
+      "file": "agents/quality/test-example.ts",
+      "line": 30,
+      "description": "El bloque catch está vacío y oculta cualquier error producido por JSON.parse, permitiendo un fallo silencioso.",
+      "recommendation": "Agregar manejo explícito del error, como devolver un resultado válido alternativo o propagar una excepción descriptiva.",
+      "evidence": "catch { // Intentionally empty }"
+    },
+    {
+      "title": "Variable declarada pero no utilizada",
+      "severity": "low",
+      "file": "agents/quality/test-example.ts",
+      "line": 36,
+      "description": "La variable unusedVariable se declara y nunca se lee ni modifica.",
+      "recommendation": "Eliminar la declaración de unusedVariable.",
+      "evidence": "const unusedVariable = \"temporary\";"
+    },
+    {
+      "title": "Valores numéricos sin constantes descriptivas",
+      "severity": "low",
+      "file": "agents/quality/test-example.ts",
+      "line": 38,
+      "description": "Los valores 250 y 0.85 representan condiciones y reglas de descuento sin documentación ni nombres explícitos.",
+      "recommendation": "Declarar constantes descriptivas para el umbral y el factor de descuento.",
+      "evidence": "if (p > 250) { return p * 0.85; }"
+    },
+    {
+      "title": "Uso injustificado de any en TypeScript",
+      "severity": "medium",
+      "file": "agents/quality/test-example.ts",
+      "line": 45,
+      "description": "El parámetro product utiliza any, por lo que las comprobaciones de tipo relevantes no se aplican durante la compilación.",
+      "recommendation": "Usar el tipo Product para el parámetro, ya que el nombre y la propiedad accedida son conocidos.",
+      "evidence": "export function getProductName(product: any): string"
+    },
+    {
+      "title": "Complejidad excesiva en evaluateOrder",
+      "severity": "high",
+      "file": "agents/quality/test-example.ts",
+      "line": 54,
+      "description": "La función contiene once condiciones if independientes, lo que eleva su complejidad ciclomática por encima del límite de 10.",
+      "recommendation": "Contar los elementos verdaderos mediante una operación iterativa o reducir las decisiones explícitas a una sola estructura de recorrido.",
+      "evidence": "if (conditions[0]) score++; ... if (conditions[10]) score++;"
+    },
+    {
+      "title": "Nombre de parámetro poco descriptivo",
+      "severity": "low",
+      "file": "agents/quality/test-example.ts",
+      "line": 35,
+      "description": "El parámetro p no comunica claramente que representa el precio o el monto sobre el que se calcula el descuento.",
+      "recommendation": "Renombrar p por un nombre descriptivo basado en el contexto, como price.",
+      "evidence": "export function calculateDiscount(p: number): number"
+    }
+  ]
+}

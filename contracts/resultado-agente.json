@@ -1,0 +1,14 @@
+{
+  "agent": "security",
+  "findings": [
+    {
+      "title": "Validacion insuficiente de entrada",
+      "severity": "high",
+      "file": "backend/src/routes/users.ts",
+      "line": 25,
+      "description": "No se valida el dato recibido antes de procesarlo.",
+      "recommendation": "Validar el esquema de entrada en el servidor.",
+      "evidence": "Referencia verificable al codigo y linea analizada."
+    }
+  ]
+}

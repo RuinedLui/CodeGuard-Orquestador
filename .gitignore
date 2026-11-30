@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+reports/*
+!reports/.gitkeep
+coverage/
+*.log
+.venv/
+__pycache__/
+*.tsbuildinfo
+/.staged/
+/examples/.staged/
+/CodeGuard-AI-Entrega.rar
